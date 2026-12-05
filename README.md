@@ -599,6 +599,8 @@ Arena AI muss deshalb nichts vorher wissen und nichts auswendig lernen.
 | `GET /api/diagnostics` | Öffentlich. Ausgehende IP, Erreichbarkeit von Discord, Login-Status, nächste Schritte. |
 | `GET /api/v1/capabilities` | Komplette API-Beschreibung. **Immer zuerst aufrufen.** |
 | `GET /api/v1/guild/snapshot` | Der gesamte Ist-Zustand in **einem** Aufruf. |
+| `GET /api/v1/voice` · `POST /api/v1/voice/join` · `POST /api/v1/voice/leave` | Voice-/Stage-Kanäle anzeigen; Arena dem Kanal beitreten oder ihn verlassen lassen. |
+| `GET /api/v1/soundboard/sounds` · `POST /api/v1/soundboard/play` | Server- und Standard-Sounds auflisten und im verbundenen Voice-Kanal abspielen. |
 | `GET /api/v1/me` | Wer bin ich, wo bin ich, was darf ich? |
 | `GET /api/v1/channels/tree` | Kanalstruktur als Baum. |
 | `GET /api/v1/guides` | Fertige Anleitungen: Self Roles, Unicode-Design, Branding, Webhooks, Security. |
@@ -610,6 +612,14 @@ Arena AI muss deshalb nichts vorher wissen und nichts auswendig lernen.
 | `GET/PATCH /api/v1/webhooks[/{id}]` | Webhooks listen, umbenennen, Avatar setzen, verschieben. |
 | `PATCH /api/v1/members/me` | **Server-Profil des Bots**: Nickname, Avatar, Banner, Bio — nur für diesen Server. |
 | `GET /api/v1/prompt` | Den Arena-AI-Prompt (`short` / `long` / `system`). |
+
+Voice- und Soundboard-Aktionen: erst `GET /api/v1/voice` für Kanal-IDs,
+`POST /api/v1/voice/join` mit `{"channel":"<ID>"}`, dann optional
+`GET /api/v1/soundboard/sounds` und `POST /api/v1/soundboard/play` mit einer
+Sound-ID; `POST /api/v1/voice/leave` trennt Arena wieder. Der Bot benötigt im
+Zielkanal `Connect` und fürs Soundboard `Use Soundboard` (bei Sounds von anderen
+Servern zusätzlich `Use External Sounds`). Voice-Support wird mit
+`discord.py[voice]` samt PyNaCl installiert.
 
 Dazu: Rollen, Kanäle (Text, Voice, Stage, Forum, Media, Kategorien, Threads,
 Positionen, Overwrites), Mitglieder (Timeout, Kick, Ban, Prune, Nicknames,
