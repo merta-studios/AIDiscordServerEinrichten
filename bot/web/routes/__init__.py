@@ -16,6 +16,7 @@ from . import (  # noqa: F401  (Import erzeugt die Registrierung)
     roles,
     setup,
     webhooks,
+    voice,
 )
 
 __all__ = [

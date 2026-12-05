@@ -104,6 +104,9 @@ class FakeAsset:
 class FakeHTTP:
     """Imitiert ``client.http`` für die wenigen rohen REST-Aufrufe der API."""
 
+    async def send_soundboard_sound(self, _channel_id: int, **_payload: Any) -> None:
+        return None
+
     async def request(self, route: Any, **_kwargs: Any) -> Any:
         path = str(getattr(route, "path", route))
         if "voice/regions" in path:
@@ -1022,6 +1025,7 @@ class FakeClient:
         self.user = FakeUser(BOT_ID, "AIDiscordServerEinrichten", bot=True)
         self.guilds = list(guilds)
         self.latency = 0.042
+        self.voice_clients: List[Any] = []
         self._by_id = {g.id: g for g in guilds}
 
     def is_closed(self) -> bool:
@@ -1034,6 +1038,9 @@ class FakeClient:
         """Ersetzt den simulierten Server (für die Schreib-Tests)."""
         self._by_id[guild.id] = guild
         self.guilds = [g for g in self.guilds if g.id != guild.id] + [guild]
+
+    async def fetch_soundboard_default_sounds(self) -> List[Any]:
+        return []
 
     async def fetch_channel(self, cid: int) -> Any:
         for guild in self.guilds:

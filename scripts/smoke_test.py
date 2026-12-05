@@ -215,6 +215,10 @@ async def t_public(h: Harness) -> None:
     caps_data = caps["json"].get("data", {})
     check("capabilities listet >100 Endpoints", caps_data.get("endpoint_count", 0) > 100,
           str(caps_data.get("endpoint_count")))
+    endpoint_paths = {entry.get("path") for entry in caps_data.get("endpoints", [])}
+    check("capabilities dokumentiert Voice-Join/Leave und Soundboard",
+          {"/api/v1/voice/join", "/api/v1/voice/leave", "/api/v1/soundboard/play"}
+          <= endpoint_paths)
     check("capabilities erklärt Bearer-Auth",
           "bearer" in json.dumps(caps_data.get("authentication", {})).lower())
     check("capabilities hat curl-Templates", "curl" in json.dumps(caps_data.get("curl_templates", {})))
@@ -307,6 +311,36 @@ async def t_read(h: Harness) -> None:
     channels = await api.call("GET", "/api/v1/channels")
     check("Kanalliste → 200", channels["status"] == 200)
     check("Kanalliste zählt 3", channels["json"]["data"].get("count") == 3)
+
+    voice = await api.call("GET", "/api/v1/voice")
+    check("Voice-Status → 200", voice["status"] == 200, str(voice["json"])[:200])
+    check("Voice-Status listet vorhandenen Kanal", any(
+        channel.get("id") == str(777777777777777777)
+        for channel in voice["json"].get("data", {}).get("channels", [])))
+    sounds = await api.call("GET", "/api/v1/soundboard/sounds")
+    check("Soundboard-Sounds → 200", sounds["status"] == 200,
+          str(sounds["json"])[:200])
+    join_without_channel = await api.call("POST", "/api/v1/voice/join", body={})
+    check("Voice-Join ohne Kanal → 400", join_without_channel["status"] == 400)
+    leave = await api.call("POST", "/api/v1/voice/leave")
+    check("Voice-Leave ohne Verbindung ist sicher/no-op",
+          leave["status"] == 200 and leave["json"].get("data", {}).get("disconnected") is False)
+    guild = h.state.client.get_guild(GUILD_ID)
+    voice_channel = guild.voice_channels[0]
+    voice_channel.permissions_for = lambda _member: discord.Permissions.all()
+    guild.soundboard_sounds = [type("TestSound", (), {"id": 909090909090909090,
+                                                        "name": "test", "available": True,
+                                                        "guild": guild})()]
+    fake_voice = type("TestVoiceClient", (), {
+        "guild": guild, "channel": voice_channel, "is_connected": lambda _self: True,
+    })()
+    h.state.client.voice_clients.append(fake_voice)
+    played = await api.call("POST", "/api/v1/soundboard/play",
+                            body={"sound_id": "909090909090909090"})
+    check("Soundboard-Sound wird in verbundener Voice-Verbindung akzeptiert",
+          played["status"] == 200 and played["json"].get("data", {}).get("played") is True,
+          str(played["json"])[:200])
+    h.state.client.voice_clients.remove(fake_voice)
 
     single = await api.call("GET", f"/api/v1/channels/{TEXT_ID}")
     check("Einzelkanal → 200", single["status"] == 200)
